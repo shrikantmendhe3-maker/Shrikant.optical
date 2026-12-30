@@ -1,4 +1,3 @@
-
 package com.shikantoptical.app
 
 import android.os.Bundle
@@ -7,10 +6,8 @@ import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -19,56 +16,32 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val Navy = Color(0xFF101B2D)
-private val NavyLight = Color(0xFF1B2A40)
-private val Gold = Color(0xFFD8B46A)
-private val Cream = Color(0xFFF7F5EF)
+private val Navy = Color(0xFF101B35)
+private val Gold = Color(0xFFD5AD55)
+private val Cream = Color(0xFFF7F5F0)
 private val White = Color.White
-private val Muted = Color(0xFF8793A5)
-private val Green = Color(0xFF299B78)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            PremiumOpticalApp()
+            OpticalApp()
         }
     }
 }
 
-data class MenuItemData(
-    val title: String,
-    val subtitle: String,
-    val icon: ImageVector
-)
-
 @Composable
-fun PremiumOpticalApp() {
+fun OpticalApp() {
     var selectedTab by remember { mutableIntStateOf(0) }
-
-    val tabs = listOf(
-        "Home", "Customers", "Billing", "Inventory", "Reports"
-    )
-
-    val menuItems = listOf(
-        MenuItemData("Customers", "Manage clients", Icons.Default.People),
-        MenuItemData("Eye Testing", "Vision records", Icons.Default.Visibility),
-        MenuItemData("Prescriptions", "Eye prescriptions", Icons.Default.Description),
-        MenuItemData("New Billing", "Create invoice", Icons.Default.ReceiptLong),
-        MenuItemData("Inventory", "Frames & lenses", Icons.Default.Inventory2),
-        MenuItemData("Reports", "Business analytics", Icons.Default.BarChart),
-        MenuItemData("Reminders", "Customer follow-up", Icons.Default.Notifications),
-        MenuItemData("Settings", "Shop preferences", Icons.Default.Settings)
-    )
 
     MaterialTheme(
         colorScheme = lightColorScheme(
-            primary = Gold,
+            primary = Navy,
+            secondary = Gold,
             background = Cream,
             surface = White
         )
@@ -77,243 +50,235 @@ fun PremiumOpticalApp() {
             containerColor = Cream,
             bottomBar = {
                 NavigationBar(
-                    containerColor = Navy,
-                    contentColor = White
+                    containerColor = White
                 ) {
-                    val icons = listOf(
-                        Icons.Default.Home,
-                        Icons.Default.People,
-                        Icons.Default.ReceiptLong,
-                        Icons.Default.Inventory2,
-                        Icons.Default.BarChart
+                    NavigationBarItem(
+                        selected = selectedTab == 0,
+                        onClick = { selectedTab = 0 },
+                        icon = { Icon(Icons.Default.Home, null) },
+                        label = { Text("Home") }
                     )
-                    tabs.forEachIndexed { index, label ->
-                        NavigationBarItem(
-                            selected = selectedTab == index,
-                            onClick = { selectedTab = index },
-                            icon = {
-                                Icon(icons[index], contentDescription = label)
-                            },
-                            label = {
-                                Text(label, fontSize = 10.sp)
-                            },
-                            colors = NavigationBarItemDefaults.colors(
-                                selectedIconColor = Gold,
-                                selectedTextColor = Gold,
-                                indicatorColor = NavyLight,
-                                unselectedIconColor = Muted,
-                                unselectedTextColor = Muted
-                            )
-                        )
-                    }
+
+                    NavigationBarItem(
+                        selected = selectedTab == 1,
+                        onClick = { selectedTab = 1 },
+                        icon = { Icon(Icons.Default.People, null) },
+                        label = { Text("Customers") }
+                    )
+
+                    NavigationBarItem(
+                        selected = selectedTab == 2,
+                        onClick = { selectedTab = 2 },
+                        icon = { Icon(Icons.Default.Receipt, null) },
+                        label = { Text("Billing") }
+                    )
+
+                    NavigationBarItem(
+                        selected = selectedTab == 3,
+                        onClick = { selectedTab = 3 },
+                        icon = { Icon(Icons.Default.Inventory, null) },
+                        label = { Text("Stock") }
+                    )
+
+                    NavigationBarItem(
+                        selected = selectedTab == 4,
+                        onClick = { selectedTab = 4 },
+                        icon = { Icon(Icons.Default.Assessment, null) },
+                        label = { Text("Reports") }
+                    )
                 }
             }
         ) { padding ->
-            when (selectedTab) {
-                0 -> HomeDashboard(
-                    menuItems,
-                    Modifier.padding(padding)
-                )
-                1 -> SimplePage("Customers", "Manage your optical customers", Icons.Default.People, Modifier.padding(padding))
-                2 -> SimplePage("Billing", "Create and manage bills", Icons.Default.ReceiptLong, Modifier.padding(padding))
-                3 -> SimplePage("Inventory", "Frames, lenses and stock", Icons.Default.Inventory2, Modifier.padding(padding))
-                else -> SimplePage("Reports", "Shop performance overview", Icons.Default.BarChart, Modifier.padding(padding))
+
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(padding)
+            ) {
+                when (selectedTab) {
+                    0 -> HomeDashboard(
+                        onCustomersClick = { selectedTab = 1 }
+                    )
+
+                    1 -> CustomerScreen()
+
+                    2 -> FeaturePage("Billing", "Manage customer bills")
+
+                    3 -> FeaturePage("Inventory", "Manage frames and lenses")
+
+                    4 -> FeaturePage("Reports", "View shop reports")
+                }
             }
         }
     }
 }
 
 @Composable
-fun HomeDashboard(
-    menuItems: List<MenuItemData>,
-    modifier: Modifier = Modifier
-) {
+fun HomeDashboard(onCustomersClick: () -> Unit) {
     Column(
-        modifier = modifier
+        modifier = Modifier
             .fillMaxSize()
             .background(Cream)
+            .verticalScroll(rememberScrollState())
+            .padding(18.dp)
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(
-                    Navy,
-                    RoundedCornerShape(bottomStart = 30.dp, bottomEnd = 30.dp)
-                )
-                .padding(22.dp)
+        Card(
+            colors = CardDefaults.cardColors(
+                containerColor = Navy
+            ),
+            shape = RoundedCornerShape(22.dp),
+            modifier = Modifier.fillMaxWidth()
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
+            Column(
+                modifier = Modifier.padding(22.dp)
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(48.dp)
-                        .background(Gold, CircleShape),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        Icons.Default.Visibility,
-                        contentDescription = null,
-                        tint = Navy,
-                        modifier = Modifier.size(28.dp)
-                    )
-                }
-
-                Spacer(Modifier.width(12.dp))
-
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        "SHIKANT OPTICAL",
-                        color = Gold,
-                        fontSize = 20.sp,
-                        fontWeight = FontWeight.ExtraBold
-                    )
-                    Text(
-                        "SMART EYE CARE & SHOP",
-                        color = White.copy(alpha = 0.7f),
-                        fontSize = 9.sp,
-                        letterSpacing = 2.sp
-                    )
-                }
-
-                IconButton(onClick = {}) {
-                    Icon(
-                        Icons.Default.Notifications,
-                        contentDescription = "Notifications",
-                        tint = Gold
-                    )
-                }
-            }
-
-            Spacer(Modifier.height(28.dp))
-
-            Text(
-                "WELCOME BACK 👋",
-                color = Muted,
-                fontSize = 11.sp,
-                letterSpacing = 2.sp
-            )
-
-            Text(
-                "Your Shop Dashboard",
-                color = White,
-                fontSize = 25.sp,
-                fontWeight = FontWeight.Bold
-            )
-
-            Spacer(Modifier.height(20.dp))
-
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                DashboardStat(
-                    "Today's Sales",
-                    "₹ 0",
-                    Icons.Default.CurrencyRupee,
-                    Modifier.weight(1f)
+                Text(
+                    "SHIKANT OPTICAL",
+                    color = Gold,
+                    fontSize = 24.sp,
+                    fontWeight = FontWeight.Bold
                 )
-                DashboardStat(
-                    "Customers",
-                    "0",
-                    Icons.Default.People,
-                    Modifier.weight(1f)
-                )
-            }
 
-            Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(8.dp))
 
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                DashboardStat(
-                    "Pending Bills",
-                    "0",
-                    Icons.Default.Receipt,
-                    Modifier.weight(1f)
+                Text(
+                    "SMART EYE CARE & SHOP MANAGEMENT",
+                    color = White,
+                    fontSize = 11.sp
                 )
-                DashboardStat(
-                    "Stock Items",
-                    "0",
-                    Icons.Default.Inventory2,
-                    Modifier.weight(1f)
+
+                Spacer(Modifier.height(22.dp))
+
+                Text(
+                    "Welcome Back!",
+                    color = White,
+                    fontSize = 22.sp,
+                    fontWeight = FontWeight.Bold
+                )
+
+                Text(
+                    "Your shop, your business, your control.",
+                    color = Gold,
+                    fontSize = 13.sp
                 )
             }
         }
 
+        Spacer(Modifier.height(22.dp))
+
+        Text(
+            "Shop Overview",
+            fontSize = 20.sp,
+            fontWeight = FontWeight.Bold,
+            color = Navy
+        )
+
+        Spacer(Modifier.height(12.dp))
+
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            OverviewCard(
+                "Customers",
+                "Open customer list",
+                Modifier.weight(1f),
+                onCustomersClick
+            )
+
+            OverviewCard(
+                "Eye Testing",
+                "Coming soon",
+                Modifier.weight(1f),
+                {}
+            )
+        }
+
+        Spacer(Modifier.height(12.dp))
+
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            OverviewCard(
+                "Billing",
+                "Coming soon",
+                Modifier.weight(1f),
+                {}
+            )
+
+            OverviewCard(
+                "Inventory",
+                "Coming soon",
+                Modifier.weight(1f),
+                {}
+            )
+        }
+
+        Spacer(Modifier.height(22.dp))
+
+        Text(
+            "Shop Management",
+            fontSize = 20.sp,
+            fontWeight = FontWeight.Bold,
+            color = Navy
+        )
+
+        Spacer(Modifier.height(12.dp))
+
+        Button(
+            onClick = onCustomersClick,
+            modifier = Modifier.fillMaxWidth(),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = Navy
+            ),
+            shape = RoundedCornerShape(14.dp)
+        ) {
+            Icon(Icons.Default.People, null)
+            Spacer(Modifier.width(8.dp))
+            Text("Manage Customers")
+        }
+
+        Spacer(Modifier.height(20.dp))
+
+        Text(
+            "SHIKANT OPTICAL • AMGAON",
+            color = Gold,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Bold
+        )
+    }
+}
+
+@Composable
+fun OverviewCard(
+    title: String,
+    subtitle: String,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    Card(
+        modifier = modifier
+            .height(115.dp)
+            .clickable { onClick() },
+        colors = CardDefaults.cardColors(
+            containerColor = White
+        ),
+        shape = RoundedCornerShape(18.dp),
+        elevation = CardDefaults.cardElevation(3.dp)
+    ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 18.dp, vertical = 16.dp)
+                .padding(15.dp),
+            verticalArrangement = Arrangement.Center
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        "Shop Management",
-                        color = Navy,
-                        fontSize = 19.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        "Everything at one place",
-                        color = Muted,
-                        fontSize = 12.sp
-                    )
-                }
-                Text(
-                    "PREMIUM",
-                    color = Gold,
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.Bold
-                )
-            }
-
-            Spacer(Modifier.height(14.dp))
-
-            LazyVerticalGrid(
-                columns = GridCells.Fixed(2),
-                modifier = Modifier.fillMaxSize(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                items(menuItems) { item ->
-                    MenuCard(item)
-                }
-            }
-        }
-    }
-}
-
-@Composable
-fun DashboardStat(
-    title: String,
-    value: String,
-    icon: ImageVector,
-    modifier: Modifier = Modifier
-) {
-    Card(
-        modifier = modifier,
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = NavyLight
-        )
-    ) {
-        Column(Modifier.padding(14.dp)) {
-            Icon(
-                icon,
-                contentDescription = null,
-                tint = Gold,
-                modifier = Modifier.size(21.dp)
-            )
-            Spacer(Modifier.height(9.dp))
-            Text(
-                value,
-                color = White,
-                fontSize = 23.sp,
-                fontWeight = FontWeight.Bold
-            )
             Text(
                 title,
-                color = Muted,
+                color = Navy,
+                fontSize = 17.sp,
+                fontWeight = FontWeight.Bold
+            )
+
+            Spacer(Modifier.height(6.dp))
+
+            Text(
+                subtitle,
+                color = Gold,
                 fontSize = 11.sp
             )
         }
@@ -321,113 +286,28 @@ fun DashboardStat(
 }
 
 @Composable
-fun MenuCard(item: MenuItemData) {
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(112.dp)
-            .clickable { },
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = White
-        ),
-        elevation = CardDefaults.cardElevation(2.dp)
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(13.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(43.dp)
-                    .background(
-                        Gold.copy(alpha = 0.16f),
-                        RoundedCornerShape(13.dp)
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    item.icon,
-                    contentDescription = item.title,
-                    tint = Navy,
-                    modifier = Modifier.size(23.dp)
-                )
-            }
-
-            Spacer(Modifier.width(10.dp))
-
-            Column {
-                Text(
-                    item.title,
-                    color = Navy,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 13.sp
-                )
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    item.subtitle,
-                    color = Muted,
-                    fontSize = 10.sp
-                )
-            }
-        }
-    }
-}
-
-@Composable
-fun SimplePage(
-    title: String,
-    subtitle: String,
-    icon: ImageVector,
-    modifier: Modifier = Modifier
-) {
+fun FeaturePage(title: String, subtitle: String) {
     Column(
-        modifier = modifier
+        modifier = Modifier
             .fillMaxSize()
             .background(Cream)
             .padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Box(
-            modifier = Modifier
-                .size(90.dp)
-                .background(Gold.copy(alpha = 0.18f), CircleShape),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                icon,
-                contentDescription = null,
-                tint = Navy,
-                modifier = Modifier.size(45.dp)
-            )
-        }
-
-        Spacer(Modifier.height(20.dp))
-
         Text(
             title,
             color = Navy,
-            fontSize = 27.sp,
+            fontSize = 28.sp,
             fontWeight = FontWeight.Bold
         )
 
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(10.dp))
 
         Text(
             subtitle,
-            color = Muted,
-            fontSize = 14.sp
-        )
-
-        Spacer(Modifier.height(22.dp))
-
-        Text(
-            "More features coming soon",
             color = Gold,
-            fontWeight = FontWeight.SemiBold
+            fontSize = 15.sp
         )
     }
 }
