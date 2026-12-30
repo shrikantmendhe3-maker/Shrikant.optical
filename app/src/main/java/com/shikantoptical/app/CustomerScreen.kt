@@ -1,11 +1,10 @@
+
 package com.shikantoptical.app
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -27,15 +26,81 @@ fun CustomerScreen() {
 
     var search by remember { mutableStateOf("") }
     var showDialog by remember { mutableStateOf(false) }
+
     var name by remember { mutableStateOf("") }
     var phone by remember { mutableStateOf("") }
     var address by remember { mutableStateOf("") }
     var age by remember { mutableStateOf("") }
     var notes by remember { mutableStateOf("") }
 
+    var selectedCustomer by remember { mutableStateOf<Customer?>(null) }
+    var selectedSection by remember { mutableStateOf("") }
+
     val filteredCustomers = customers.filter {
         it.name.contains(search, ignoreCase = true) ||
         it.phone.contains(search, ignoreCase = true)
+    }
+
+    if (selectedCustomer != null) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(16.dp)
+        ) {
+            TextButton(
+                onClick = {
+                    if (selectedSection.isNotEmpty()) {
+                        selectedSection = ""
+                    } else {
+                        selectedCustomer = null
+                    }
+                }
+            ) {
+                Text("← Back")
+            }
+
+            if (selectedSection == "prescription") {
+                PrescriptionScreen(
+                    customerId = selectedCustomer!!.id
+                )
+            } else if (selectedSection == "details") {
+                Text(
+                    "Customer Details",
+                    style = MaterialTheme.typography.headlineMedium
+                )
+                Spacer(Modifier.height(16.dp))
+                Text("Name: ${selectedCustomer!!.name}")
+                Text("Phone: ${selectedCustomer!!.phone}")
+                Text("Address: ${selectedCustomer!!.address}")
+                Text("Age: ${selectedCustomer!!.age}")
+                Text("Notes: ${selectedCustomer!!.notes}")
+            } else {
+                Text(
+                    selectedCustomer!!.name,
+                    style = MaterialTheme.typography.headlineMedium
+                )
+                Text("Phone: ${selectedCustomer!!.phone}")
+
+                Spacer(Modifier.height(24.dp))
+
+                Button(
+                    onClick = { selectedSection = "details" },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("CUSTOMER DETAILS")
+                }
+
+                Spacer(Modifier.height(12.dp))
+
+                Button(
+                    onClick = { selectedSection = "prescription" },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("EYE PRESCRIPTION")
+                }
+            }
+        }
+        return
     }
 
     Column(
@@ -44,83 +109,58 @@ fun CustomerScreen() {
             .padding(16.dp)
     ) {
         Text(
-            text = "Customer Management",
-            style = MaterialTheme.typography.headlineSmall
+            "Customer Management",
+            style = MaterialTheme.typography.headlineMedium
         )
 
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(Modifier.height(12.dp))
 
         OutlinedTextField(
             value = search,
             onValueChange = { search = it },
-            label = { Text("Search name or mobile") },
+            label = { Text("Search Name or Phone") },
             modifier = Modifier.fillMaxWidth()
         )
 
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(Modifier.height(12.dp))
 
         Button(
-            onClick = {
-                name = ""
-                phone = ""
-                address = ""
-                age = ""
-                notes = ""
-                showDialog = true
-            },
+            onClick = { showDialog = true },
             modifier = Modifier.fillMaxWidth()
         ) {
-            Icon(Icons.Default.Add, contentDescription = null)
-            Spacer(modifier = Modifier.width(8.dp))
-            Text("Add New Customer")
+            Text("+ Add New Customer")
         }
 
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(Modifier.height(12.dp))
 
         Text("Total Customers: ${customers.size}")
 
         LazyColumn {
-            items(filteredCustomers, key = { it.id }) { customer ->
+            items(filteredCustomers) { customer ->
                 Card(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(vertical = 5.dp)
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(12.dp),
-                        horizontalArrangement =
-                            Arrangement.SpaceBetween
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                customer.name,
-                                style = MaterialTheme.typography.titleMedium
-                            )
-                            Text("Mobile: ${customer.phone}")
-                            if (customer.address.isNotBlank()) {
-                                Text("Address: ${customer.address}")
-                            }
-                            if (customer.age.isNotBlank()) {
-                                Text("Age: ${customer.age}")
-                            }
-                            if (customer.notes.isNotBlank()) {
-                                Text("Notes: ${customer.notes}")
-                            }
+                        .padding(vertical = 6.dp)
+                        .clickable {
+                            selectedCustomer = customer
                         }
+                ) {
+                    Column(Modifier.padding(14.dp)) {
+                        Text(
+                            customer.name,
+                            style = MaterialTheme.typography.titleMedium
+                        )
+                        Text("Phone: ${customer.phone}")
+                        Text("Address: ${customer.address}")
 
-                        IconButton(
+                        TextButton(
                             onClick = {
                                 scope.launch {
                                     dao.deleteCustomer(customer)
                                 }
                             }
                         ) {
-                            Icon(
-                                Icons.Default.Delete,
-                                contentDescription = "Delete customer"
-                            )
+                            Text("Delete Customer")
                         }
                     }
                 }
@@ -131,61 +171,62 @@ fun CustomerScreen() {
     if (showDialog) {
         AlertDialog(
             onDismissRequest = { showDialog = false },
-            title = { Text("Add Customer") },
+            title = { Text("Add New Customer") },
             text = {
                 Column {
                     OutlinedTextField(
-                        value = name,
-                        onValueChange = { name = it },
+                        name, { name = it },
                         label = { Text("Customer Name") }
                     )
                     OutlinedTextField(
-                        value = phone,
-                        onValueChange = { phone = it },
-                        label = { Text("Mobile Number") }
+                        phone, { phone = it },
+                        label = { Text("Phone Number") }
                     )
                     OutlinedTextField(
-                        value = address,
-                        onValueChange = { address = it },
+                        address, { address = it },
                         label = { Text("Address") }
                     )
                     OutlinedTextField(
-                        value = age,
-                        onValueChange = { age = it },
+                        age, { age = it },
                         label = { Text("Age") }
                     )
                     OutlinedTextField(
-                        value = notes,
-                        onValueChange = { notes = it },
+                        notes, { notes = it },
                         label = { Text("Notes") }
                     )
                 }
             },
             confirmButton = {
-                Button(
+                TextButton(
                     onClick = {
-                        if (name.isNotBlank() && phone.isNotBlank()) {
+                        if (name.isNotBlank()) {
                             scope.launch {
                                 dao.insertCustomer(
                                     Customer(
-                                        name = name.trim(),
-                                        phone = phone.trim(),
-                                        address = address.trim(),
-                                        age = age.trim(),
-                                        notes = notes.trim()
+                                        name = name,
+                                        phone = phone,
+                                        address = address,
+                                        age = age,
+                                        notes = notes
                                     )
                                 )
-                                showDialog = false
                             }
+
+                            name = ""
+                            phone = ""
+                            address = ""
+                            age = ""
+                            notes = ""
+                            showDialog = false
                         }
                     }
                 ) {
-                    Text("Save")
+                    Text("SAVE")
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showDialog = false }) {
-                    Text("Cancel")
+                    Text("CANCEL")
                 }
             }
         )
